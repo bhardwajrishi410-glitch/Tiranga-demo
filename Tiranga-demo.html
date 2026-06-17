@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiranga Demo Game - India Flag Colors</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#FF9933 0%,#FFFFFF 50%,#138808 100%);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:10px;
+  }
+ .game-container{
+    background:#fff;
+    border-radius:20px;
+    padding:20px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.2);
+    max-width:400px;
+    width:100%;
+  }
+  h1{
+    text-align:center;
+    color:#FF9933;
+    margin-bottom:10px;
+    font-size:24px;
+  }
+ .timer-box{
+    background:linear-gradient(135deg,#000080,#0000CD);
+    color:white;
+    padding:15px;
+    border-radius:15px;
+    text-align:center;
+    margin-bottom:15px;
+  }
+ .timer{
+    font-size:32px;
+    font-weight:bold;
+    letter-spacing:2px;
+  }
+ .round{
+    font-size:14px;
+    opacity:0.8;
+  }
+ .bet-section{
+    margin:15px 0;
+  }
+ .balance{
+    text-align:center;
+    font-size:18px;
+    margin-bottom:10px;
+    color:#138808;
+    font-weight:bold;
+  }
+ .bet-buttons{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    margin-bottom:10px;
+  }
+ .bet-btn{
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+  }
+ .bet-btn.saffron{background:#FF9933;color:white}
+ .bet-btn.white{background:#f0f0f0;color:#333;border:2px solid #ddd}
+ .bet-btn.green{background:#138808;color:white}
+ .bet-btn:hover{transform:scale(1.05)}
+ .bet-btn:disabled{opacity:0.5;cursor:not-allowed}
+ .result-box{
+    display:flex;
+    justify-content:space-around;
+    margin:15px 0;
+    gap:10px;
+  }
+ .color-box{
+    flex:1;
+    padding:20px 10px;
+    border-radius:15px;
+    text-align:center;
+    color:white;
+    font-weight:bold;
+    font-size:16px;
+    transition:0.3s;
+  }
+ .color-box.saffron{background:#FF9933}
+ .color-box.white{background:#f0f0f0;color:#333;border:2px solid #ddd}
+ .color-box.green{background:#138808}
+ .color-box.winner{box-shadow:0 0 20px gold;transform:scale(1.1)}
+ .history{
+    margin-top:15px;
+    padding:10px;
+    background:#f5f5f5;
+    border-radius:10px;
+  }
+ .history-title{
+    font-size:14px;
+    font-weight:bold;
+    margin-bottom:8px;
+    color:#333;
+  }
+ .history-dots{
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+  }
+ .dot{
+    width:25px;
+    height:25px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+    color:white;
+    font-weight:bold;
+  }
+ .dot.saffron{background:#FF9933}
+ .dot.white{background:#ddd;color:#333}
+ .dot.green{background:#138808}
+ .message{
+    text-align:center;
+    margin-top:10px;
+    font-weight:bold;
+    min-height:20px;
+    color:#000080;
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <h1>🇮🇳 Tiranga Demo Game</h1>
+
+  <div class="timer-box">
+    <div class="round" id="roundNo">Round #1</div>
+    <div class="timer" id="timer">00:30</div>
+  </div>
+
+  <div class="balance">Balance: ₹<span id="balance">1000</span></div>
+
+  <div class="bet-section">
+    <div class="bet-buttons">
+      <button class="bet-btn saffron" onclick="placeBet('saffron',100)">₹100</button>
+      <button class="bet-btn white" onclick="placeBet('white',100)">₹100</button>
+      <button class="bet-btn green" onclick="placeBet('green',100)">₹100</button>
+      <button class="bet-btn saffron" onclick="placeBet('saffron',500)">₹500</button>
+    </div>
+    <div class="bet-buttons">
+      <button class="bet-btn white" onclick="placeBet('white',500)">₹500</button>
+      <button class="bet-btn green" onclick="placeBet('green',500)">₹500</button>
+      <button class="bet-btn saffron" onclick="placeBet('saffron',1000)">₹1000</button>
+      <button class="bet-btn white" onclick="placeBet('white',1000)">₹1000</button>
+    </div>
+  </div>
+
+  <div class="result-box">
+    <div class="color-box saffron" id="saffronBox">Kesar<br>2x</div>
+    <div class="color-box white" id="whiteBox">Safed<br>2x</div>
+    <div class="color-box green" id="greenBox">Hara<br>2x</div>
+  </div>
+
+  <div class="history">
+    <div class="history-title">Last Results:</div>
+    <div class="history-dots" id="historyDots"></div>
+  </div>
+
+  <div class="message" id="message">Bet lagao! 30 sec baaki</div>
+</div>
+
+<script>
+let balance = 1000;
+let currentBet = null;
+let betAmount = 0;
+let round = 1;
+let timeLeft = 30;
+let timerInterval;
+let history = [];
+
+function updateTimer(){
+  const min = Math.floor(timeLeft/60).toString().padStart(2,'0');
+  const sec = (timeLeft%60).toString().padStart(2,'0');
+  document.getElementById('timer').textContent = min+':'+sec;
+  document.getElementById('roundNo').textContent = 'Round #'+round;
+
+  if(timeLeft <= 0){
+    clearInterval(timerInterval);
+    declareResult();
+  }
+  timeLeft--;
+}
+
+function placeBet(color, amount){
+  if(timeLeft < 5){
+    showMessage('Last 5 sec me bet nahi lag sakta!', 'red');
+    return;
+  }
+  if(balance < amount){
+    showMessage('Balance kam hai bhai!', 'red');
+    return;
+  }
+
+  balance -= amount;
+  currentBet = color;
+  betAmount = amount;
+  document.getElementById('balance').textContent = balance;
+
+  // Disable buttons after bet
+  document.querySelectorAll('.bet-btn').forEach(btn => btn.disabled = true);
+  showMessage(color.toUpperCase()+' pe ₹'+amount+' bet lag gaya!', 'green');
+}
+
+function declareResult(){
+  const colors = ['saffron','white','green'];
+  const result = colors[Math.floor(Math.random()*3)];
+
+  // Remove winner class from all
+  document.querySelectorAll('.color-box').forEach(box => box.classList.remove('winner'));
+
+  // Add winner class
+  document.getElementById(result+'Box').classList.add('winner');
+
+  // Check win
+  if(currentBet === result){
+    const winAmount = betAmount * 2;
+    balance += winAmount;
+    document.getElementById('balance').textContent = balance;
+    showMessage('Jeet gaye! ₹'+winAmount+' mila! 🎉', 'green');
+  } else {
+    showMessage('Haar gaye! Agle round try karo', 'red');
+  }
+
+  // Add to history
+  history.unshift(result);
+  if(history.length > 15) history.pop();
+  updateHistory();
+
+  // Reset for next round
+  setTimeout(()=>{
+    currentBet = null;
+    betAmount = 0;
+    timeLeft = 30;
+    round++;
+    document.querySelectorAll('.bet-btn').forEach(btn => btn.disabled = false);
+    document.querySelectorAll('.color-box').forEach(box => box.classList.remove('winner'));
+    timerInterval = setInterval(updateTimer, 1000);
+    showMessage('Naya round shuru! Bet lagao', 'blue');
+  }, 3000);
+}
+
+function updateHistory(){
+  const dotsContainer = document.getElementById('historyDots');
+  dotsContainer.innerHTML = '';
+  history.forEach(color => {
+    const dot = document.createElement('div');
+    dot.className = 'dot '+color;
+    dot.textContent = color[0].toUpperCase();
+    dotsContainer.appendChild(dot);
+  });
+}
+
+function showMessage(msg, color){
+  const msgBox = document.getElementById('message');
+  msgBox.textContent = msg;
+  msgBox.style.color = color;
+}
+
+// Start game
+timerInterval = setInterval(updateTimer, 1000);
+updateTimer();
+</script>
+
+</body>
+</html>
